@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'">
+<title>タイカイエントリー｜大会の出場者・種目・背番号を管理し、エントリー表を作る</title>
+<meta name="description" content="部員の名簿から、大会ごとに種目・リレー・登録メンバーを選ぶだけ。1種目の人数・1人の種目数・学年・性別のきまりを自動チェックし、背番号の重なりも警告。申込書の形のエントリー表・背番号表を印刷、CSVも。大会の結果を入れると自己ベストも更新。">
+<meta name="theme-color" content="#dc2626">
+<meta property="og:title" content="タイカイエントリー｜大会の出場者・種目・背番号を管理し、エントリー表を作る">
+<meta property="og:type" content="website">
+<meta property="og:description" content="部員の名簿から、大会ごとに種目・リレー・登録メンバーを選ぶだけ。1種目の人数・1人の種目数・学年・性別のきまりを自動チェックし、背番号の重なりも警告。申込書の形のエントリー表・背番号表を印刷、CSVも。大会の結果を入れると自己ベストも更新。">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="タイカイエントリー">
+<style id="pagecss">@page{size:A4 portrait;margin:10mm}</style>
+<style>
+:root{--a:#dc2626}
+:root{
+  --bg:#f4f6f8; --card:#fff; --text:#1f2a30; --muted:#67757d; --line:#e0e6ea; --line2:#bccad2;
+  --a3:color-mix(in srgb,var(--a) 13%,#fff); --a2:color-mix(in srgb,var(--a) 78%,#000);
+  --r:#e0453a; --b:#2f6fd6; --o:#f08a24; --g:#22a06b;
+  --shadow:0 6px 24px rgba(20,40,60,.08); --rad:18px;
+  --font:ui-rounded,"Hiragino Maru Gothic ProN","Hiragino Sans","Zen Maru Gothic","Yu Gothic UI","Meiryo",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1417;--card:#181f23;--text:#e5ecef;--muted:#98a6ad;--line:#2a3439;--line2:#45535a;
+    --a3:color-mix(in srgb,var(--a) 22%,#181f23);--a2:color-mix(in srgb,var(--a) 60%,#fff);--shadow:0 6px 24px rgba(0,0,0,.4)}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hide{display:none!important}
+.wrap{max-width:1200px;margin:0 auto;padding:10px 14px calc(60px + env(safe-area-inset-bottom))}
+header.top{display:flex;align-items:center;gap:10px;padding:6px 2px 10px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:21px;cursor:pointer}
+.logo .ic{width:40px;height:40px;border-radius:12px;background:var(--a);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:900;flex:none;font-family:"Hiragino Sans",sans-serif}
+.logo small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+.hdr-r{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+nav.tabs{display:flex;gap:6px;margin:0 0 14px;overflow-x:auto;padding-bottom:2px}
+nav.tabs button{flex:none;padding:9px 15px;border-radius:999px;font-weight:800;background:var(--card);border:2px solid var(--line);color:var(--muted)}
+nav.tabs button.on{background:var(--a);border-color:var(--a);color:#fff}
+.card{background:var(--card);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px 18px;margin:0 0 14px;border:1px solid var(--line)}
+.card h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}
+.card h2 .sub{font-size:12.5px;color:var(--muted);font-weight:700}
+.card h2 .r{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.card h3{font-size:15px;margin:14px 0 6px}
+.muted{color:var(--muted)}.small{font-size:13px}.b{font-weight:800}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lbl{font-weight:800;font-size:13.5px;margin:14px 0 6px}
+.lbl:first-child{margin-top:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:999px;font-weight:800;background:var(--a3);color:var(--a2);white-space:nowrap;transition:transform .12s}
+.btn:active{transform:scale(.96)}
+.btn.main{background:var(--a);color:#fff;box-shadow:0 8px 20px color-mix(in srgb,var(--a) 30%,transparent)}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--text)}
+.btn.sm{padding:6px 12px;font-size:13.5px}
+.btn.warn{background:var(--r);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:999px;background:var(--bg);font-size:14px;font-weight:800;border:2px solid var(--line);white-space:nowrap}
+.chip.on{background:var(--a);border-color:var(--a);color:#fff}
+.chip.sm{padding:3px 9px;font-size:12.5px}
+.seg{display:inline-flex;background:var(--bg);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap;border:1px solid var(--line)}
+.seg button{padding:6px 11px;border-radius:9px;font-weight:800;font-size:13.5px;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--a2);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.inp{border:2px solid var(--line);border-radius:11px;padding:7px 10px;background:var(--card);min-width:0}
+.inp:focus{outline:none;border-color:var(--a)}
+.w100{width:100%}.w4{width:4.5em}.w6{width:6.5em}.w9{width:9.5em}.w12{width:13em}.w16{width:17em}
+input[type=date].inp{width:10.2em;padding:6px 6px}
+input[type=time].inp{width:7em;padding:6px 6px}
+textarea.inp{width:100%;min-height:110px;resize:vertical;line-height:1.6}
+.fld{display:block;margin:0 0 10px}
+.fld>span{display:block;font-weight:800;font-size:13px;margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.ck{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.ck input{width:18px;height:18px;accent-color:var(--a)}
+.xbtn{width:30px;height:30px;border-radius:50%;color:var(--muted);font-weight:900;flex:none}
+.xbtn:hover{background:#ffe3e7;color:var(--r)}
+.note{background:var(--a3);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700;margin:0 0 12px}
+.warnbox{background:#fff3e0;color:#8a4b00;border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700;margin:0 0 12px}
+@media (prefers-color-scheme:dark){.warnbox{background:#3a2a12;color:#ffcf8a}}
+.badge{display:inline-block;font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 6px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.badge.on{background:var(--a3);color:var(--a2);border-color:transparent}
+.tblw{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+table.t{border-collapse:collapse;width:100%;background:var(--card)}
+.t th,.t td{border:1px solid var(--line);padding:5px 8px;font-size:14px;vertical-align:middle}
+.t th{background:var(--bg);font-size:13px;text-align:left}
+.t td.n,.t th.n{text-align:center}
+.t input.inp{padding:4px 6px;border-radius:8px}
+.empty{padding:28px 10px;text-align:center;color:var(--muted);font-weight:700}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 14px}
+.stat>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.stat b{display:block;font-size:24px;line-height:1.2}
+.stat span{font-size:12.5px;color:var(--muted);font-weight:800}
+footer{margin-top:20px;text-align:center}
+dialog{border:0;border-radius:20px;padding:0;max-width:min(640px,94vw);width:100%;background:var(--card);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,20,30,.45)}
+.dlg-h{padding:14px 18px;font-weight:900;font-size:17px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.dlg-b{padding:14px 18px;max-height:70vh;overflow:auto}
+.dlg-f{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,120px);background:#1f2a30;color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;transition:transform .25s;z-index:99;display:flex;gap:10px;align-items:center;max-width:92vw}
+#toast.on{transform:translate(-50%,0)}
+#toast button{color:#9ee7ff;font-weight:900}
+#print{display:none}
+@media print{
+  body{background:#fff}
+  .wrap,dialog,#toast{display:none!important}
+  #print{display:block;color:#000;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif}
+}
+@media (max-width:560px){.card{padding:14px 12px}.logo{font-size:19px}}
+
+/* ===== このアプリ ===== */
+.emat td,.emat th{text-align:center;padding:3px 4px;font-size:12.5px;white-space:nowrap}
+.emat td.nm{text-align:left;white-space:nowrap;font-weight:800}
+.emat th.ev{writing-mode:vertical-rl;white-space:nowrap;min-width:28px;height:7em;vertical-align:bottom}
+.emat td.cell{cursor:pointer;min-width:28px;user-select:none}
+.emat td.cell.on{background:var(--a);color:#fff;font-weight:900}
+.emat td.cell.ng{background:var(--bg);opacity:.3;cursor:not-allowed}
+.emat tr.sum td{font-weight:900;border-top:2px solid var(--line2)}
+.emat td.over{color:var(--r)}
+.chk{margin:0;padding-left:1.2em}.chk li{margin:2px 0}
+.chk li.e{color:var(--r);font-weight:800}.chk li.w{color:var(--o);font-weight:700}
+.chk li.ok{color:var(--g);font-weight:800;list-style:'✓ '}
+.relay{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.relay .rb{border:1px solid var(--line);border-radius:12px;padding:8px}
+.relay select{width:100%;margin:2px 0}
+.num input{width:3.6em;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo" id="logo"><div class="ic">大</div><div>タイカイエントリー<small>大会のエントリー管理</small></div></div>
+    <div class="hdr-r" id="hdrR"></div>
+  </header>
+  <nav class="tabs" id="tabs"></nav>
+  <main id="main"></main>
+  <footer class="small muted">データはこの端末（ブラウザ）の中だけに保存され、どこにも送信されません。ときどき「バックアップ」から書き出しを。</footer>
+</div>
+<div id="print"></div>
+<dialog id="dlg"></dialog>
+<div id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hide"></button></div>
+<script>
+'use strict';
+/* ===== 共通の道具（_app-shell/base.js から入れたもの） ===== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const pad2=n=>String(n).padStart(2,'0');
+const WD='日月火水木金土';
+const ymd=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const parseD=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const jpD=s=>{if(!s)return '';const d=parseD(s);return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`};
+let toastT;
+function toast(msg,btn,fn){const t=$('#toast');$('#toastMsg').textContent=msg;const b=$('#toastBtn');
+  if(btn){b.textContent=btn;b.classList.remove('hide');b.onclick=()=>{t.classList.remove('on');fn&&fn()}}else b.classList.add('hide');
+  t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),btn?6000:2200)}
+function download(name,text,type='application/json'){const blob=text instanceof Blob?text:new Blob([text],{type:type+';charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function csvCell(v){v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function downloadCSV(name,rows){download(name,'﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv')}
+function pickFile(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept||'';
+  i.onchange=()=>{const f=i.files[0];if(!f)return res(null);const r=new FileReader();r.onload=()=>res({name:f.name,text:r.result});r.readAsText(f)};i.click()})}
+/* ダイアログ：html を出して、ボタンの data-v を返す */
+function dialogOpen(title,body,buttons=[['閉じる','ghost','close']],onOpen){
+  return new Promise(res=>{const d=$('#dlg');
+    d.innerHTML=`<div class="dlg-h">${title}</div><div class="dlg-b">${body}</div><div class="dlg-f">${buttons.map(([t,c,v])=>`<button class="btn ${c}" data-v="${v}">${t}</button>`).join('')}</div>`;
+    d.onclick=e=>{const b=e.target.closest('[data-v]');if(b&&b.parentElement.classList.contains('dlg-f')){const bi=[...b.parentElement.children].indexOf(b);const v=buttons[bi]&&buttons[bi][2]!==undefined?buttons[bi][2]:b.dataset.v;const data={};$$('[name]',d).forEach(el=>data[el.name]=el.type==='checkbox'?el.checked:el.value);d.close();res({v,data})}};
+    d.oncancel=()=>res({v:'close',data:{}});
+    d.showModal();onOpen&&onOpen(d)})}
+async function confirmBox(msg,ok='OK',cls='main'){const r=await dialogOpen('確認',`<div style="white-space:pre-wrap;font-weight:700">${esc(msg)}</div>`,[['やめる','ghost','no'],[ok,cls,'yes']]);return r.v==='yes'}
+/* 印刷：#print に html を入れて印刷 */
+function printHTML(html,page='A4 portrait',margin='10mm'){
+  $('#print').innerHTML=html;let st=$('#pagecss');if(!st){st=document.createElement('style');st.id='pagecss';document.head.appendChild(st)}
+  st.textContent=`@page{size:${page};margin:${margin}}`;setTimeout(()=>window.print(),80)}
+/* 名簿の貼り付けを1行1人に（番号・タブ・カンマ区切りでもOK） */
+function parseRoster(text){return String(text||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map((l,i)=>{
+  const cells=l.split(/\t|,|，/).map(s=>s.trim()).filter(Boolean);let no='',name=cells[0]||'';
+  if(cells.length>=2&&/^\d+$/.test(cells[0])){no=cells[0];name=cells[1]}else{const m=l.match(/^(\d+)[\s.．、:：]+(.+)$/);if(m){no=m[1];name=m[2].trim()}}
+  return {no:no||String(i+1),name}}).filter(r=>r.name)}
+function registerSW(){if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+/* ===== このアプリ ===== */
+const KEY='taikai-entry.v1';
+const TODAY=()=>ymd(new Date());
+const GRADES=['小1','小2','小3','小4','小5','小6','中1','中2','中3','高1','高2','高3'];
+const PRESET={
+  '陸上（中学）':[['100m','個人'],['200m','個人'],['400m','個人'],['800m','個人'],['1500m','個人'],['3000m','個人'],['110mH','個人'],['走高跳','個人'],['走幅跳','個人'],['砲丸投','個人'],['4×100mR','リレー']],
+  '水泳':[['50m自由形','個人'],['100m自由形','個人'],['200m自由形','個人'],['100m背泳ぎ','個人'],['100m平泳ぎ','個人'],['100mバタフライ','個人'],['200m個人メドレー','個人'],['4×50mリレー','リレー'],['4×50mメドレーリレー','リレー']],
+  '団体（サッカー・バスケなど）':[['登録メンバー','団体']],
+  'なし（自分で作る）':[]};
+function defaults(){return {v:1,school:'',coach:'',principal:'',members:[],meets:[],cur:null,tab:'meet'}}
+let S=defaults();
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===1)S={...defaults(),...j}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした')}}
+const M=()=>S.meets.find(m=>m.id===S.cur)||S.meets[S.meets.length-1]||null;
+const MB=id=>S.members.find(x=>x.id===id);
+const active=()=>S.members.filter(m=>!m.retired);
+// 種目に出られるか（性別・学年）
+function eligible(ev,mb){if(ev.sex&&ev.sex!=='混合'&&mb.sex!==(ev.sex==='男子'?'M':'F'))return false;if(ev.grades&&ev.grades.length&&!ev.grades.includes(mb.grade))return false;return true}
+function entriesOf(m,ev){return (m.ent[ev.id]||[])}
+function eventsOfMember(m,mid){return m.events.filter(ev=>ev.type!=='リレー'&&entriesOf(m,ev).includes(mid))}
+function relayMembers(m,ev){return [...new Set((m.relay[ev.id]||[]).flatMap(t=>[...t.run,...t.alt]).filter(Boolean))]}
+// きまりのチェック
+const evN=ev=>ev.name+(ev.sex&&ev.sex!=='混合'?`（${ev.sex}）`:'');
+function check(m){const out=[];const ids=new Set();
+  m.events.forEach(ev=>{if(ev.type==='リレー'){(m.relay[ev.id]||[]).forEach((t,ti)=>{const run=t.run.filter(Boolean);if(run.length&&run.length<(ev.legs||4))out.push(['e',`${evN(ev)} ${ti+1}チーム：走者が${run.length}人です（${ev.legs||4}人必要）`]);const all=[...t.run,...t.alt].filter(Boolean);if(new Set(all).size<all.length)out.push(['e',`${evN(ev)} ${ti+1}チーム：同じ人が2回入っています`]);all.forEach(id=>{const mb=MB(id);if(mb&&!eligible(ev,mb))out.push(['e',`${evN(ev)}：${mb.name} は出られる条件（性別・学年）に合いません`]);ids.add(id)})});
+      if((m.relay[ev.id]||[]).length>(ev.max||1))out.push(['e',`${evN(ev)}：チーム数が上限（${ev.max||1}）をこえています`]);return}
+    const L=entriesOf(m,ev);L.forEach(id=>ids.add(id));if(ev.max&&L.length>ev.max)out.push(['e',`${evN(ev)}：${L.length}人（上限${ev.max}人）`]);
+    if(ev.type==='団体'&&ev.min&&L.length<ev.min)out.push(['w',`${evN(ev)}：${L.length}人（最低${ev.min}人）`]);
+    L.forEach(id=>{const mb=MB(id);if(mb&&!eligible(ev,mb))out.push(['e',`${evN(ev)}：${mb.name} は出られる条件（性別・学年）に合いません`])})});
+  if(m.maxPer)active().forEach(mb=>{const n=eventsOfMember(m,mb.id).length;if(n>m.maxPer)out.push(['e',`${mb.name}：個人種目が${n}つ（1人${m.maxPer}種目まで）`])});
+  if(m.maxRelay)active().forEach(mb=>{const n=m.events.filter(ev=>ev.type==='リレー'&&relayMembers(m,ev).includes(mb.id)).length;if(n>m.maxRelay)out.push(['e',`${mb.name}：リレーが${n}つ（1人${m.maxRelay}つまで）`])});
+  // 背番号
+  const nums={};[...ids].forEach(id=>{const mb=MB(id);const n=numOf(m,id);if(!mb)return;if(m.needNum&&!n)out.push(['w',`${mb.name}：背番号がありません`]);if(n){(nums[n]=nums[n]||[]).push(mb.name)}});
+  Object.entries(nums).forEach(([n,L])=>{if(L.length>1)out.push(['e',`背番号 ${n} が重なっています：${L.join('・')}`])});
+  [...ids].forEach(id=>{const mb=MB(id);if(mb&&m.needBirth&&!mb.birth)out.push(['w',`${mb.name}：生年月日がありません`])});
+  if(m.deadline&&m.deadline<TODAY()&&!m.sent)out.push(['w',`申込のしめ切り（${jpD(m.deadline)}）をすぎています`]);
+  return {out,ids:[...ids]}}
+const numOf=(m,id)=>(m.nums&&m.nums[id])||MB(id)?.num||'';
+
+const TABS=[['meet','大会'],['entry','エントリー'],['print','エントリー表'],['result','結果・記録'],['mem','部員'],['set','学校・設定']];
+function render(){const m=M();$('#tabs').innerHTML=TABS.map(([k,n])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('');
+  $('#hdrR').innerHTML=S.meets.length?`<select class="inp b" id="mSel">${S.meets.map(x=>`<option value="${x.id}" ${x===m?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:'';
+  if(!S.members.length&&!['mem','set'].includes(S.tab)){$('#main').innerHTML=`<div class="card"><h2>はじめに</h2><ol class="small"><li>「部員」に名前・学年・性別・背番号を入れる（貼りつけOK）</li><li>「大会」で大会を作り、種目と<b>きまり</b>（1種目の人数・1人の種目数など）を入れる</li><li>「エントリー」で表のマスを押して選ぶ → <b>きまりを自動でチェック</b></li><li>「エントリー表」で申込書の形に印刷・CSV</li></ol><div class="row"><button class="btn main" data-tab="mem">部員を入れる</button><button class="btn ghost" data-act="demo">お試しデータ</button></div></div>`;return}
+  if(!m&&!['mem','set','meet'].includes(S.tab))S.tab='meet';
+  ({meet:vMeet,entry:vEntry,print:vPrint,result:vResult,mem:vMem,set:vSet})[S.tab]()}
+function vMeet(){const m=M();
+  $('#main').innerHTML=`<div class="card"><h2>大会<span class="r"><button class="btn sm main" data-act="newMeet">＋ 大会を作る</button>${m?'<button class="btn sm ghost" data-act="copyMeet">この大会をもとに作る</button>':''}</span></h2>
+   ${S.meets.length?`<div class="tblw"><table class="t"><tr><th>大会</th><th>日</th><th>しめ切り</th><th class="n">出場</th><th>申込</th></tr>${S.meets.slice().reverse().map(x=>`<tr data-msel="${x.id}" style="cursor:pointer;${x===m?'background:var(--bg)':''}"><td class="b">${esc(x.name)}</td><td>${x.date?jpD(x.date):''}</td><td>${x.deadline?jpD(x.deadline):''}</td><td class="n">${check(x).ids.length}</td><td>${x.sent?'<span class="badge" style="background:var(--g);color:#fff;border:0">済</span>':''}</td></tr>`).join('')}</table></div>`:'<div class="empty">まだありません</div>'}</div>
+   ${m?`<div class="card"><h2>${esc(m.name)} のきまり<span class="r"><button class="btn sm warn" data-act="delMeet">消す</button></span></h2>
+    <div class="grid3"><label class="fld"><span>大会名</span><input class="inp w100" data-mf="name" value="${esc(m.name)}"></label><label class="fld"><span>日</span><input class="inp" type="date" data-mf="date" value="${m.date||''}"></label><label class="fld"><span>会場</span><input class="inp w100" data-mf="place" value="${esc(m.place||'')}"></label>
+     <label class="fld"><span>申込しめ切り</span><input class="inp" type="date" data-mf="deadline" value="${m.deadline||''}"></label><label class="fld"><span>1人の個人種目（上限）</span><input class="inp w4" type="number" min="0" data-mfn="maxPer" value="${m.maxPer||''}">種目</label><label class="fld"><span>1人のリレー（上限）</span><input class="inp w4" type="number" min="0" data-mfn="maxRelay" value="${m.maxRelay||''}"></label></div>
+    <div class="row"><label class="ck"><input type="checkbox" data-mfc="needNum" ${m.needNum?'checked':''}>背番号が必要</label><label class="ck"><input type="checkbox" data-mfc="needBirth" ${m.needBirth?'checked':''}>生年月日が必要</label><label class="ck"><input type="checkbox" data-mfc="showBest" ${m.showBest?'checked':''}>エントリー表に自己ベストを書く</label><label class="ck"><input type="checkbox" data-mfc="sent" ${m.sent?'checked':''}>申込ずみ</label></div>
+    <h3>種目<span class="sub">上限は1校あたりの人数（リレーはチーム数）</span></h3>
+    <div class="tblw"><table class="t"><tr><th>種目</th><th>形</th><th>性別</th><th>学年</th><th class="n">上限</th><th class="n">最低</th><th></th></tr>${m.events.map(ev=>`<tr><td><input class="inp w9" data-evf="${ev.id}:name" value="${esc(ev.name)}"></td><td><select class="inp" data-evf="${ev.id}:type">${['個人','リレー','団体'].map(t=>`<option ${ev.type===t?'selected':''}>${t}</option>`).join('')}</select></td>
+      <td><select class="inp" data-evf="${ev.id}:sex">${['混合','男子','女子'].map(t=>`<option ${(ev.sex||'混合')===t?'selected':''}>${t}</option>`).join('')}</select></td><td><input class="inp w9" data-evg="${ev.id}" value="${esc((ev.grades||[]).join(','))}" placeholder="例：中1,中2（空＝全学年）"></td>
+      <td class="n"><input class="inp w4" type="number" min="0" data-evn="${ev.id}:max" value="${ev.max||''}"></td><td class="n">${ev.type==='団体'?`<input class="inp w4" type="number" min="0" data-evn="${ev.id}:min" value="${ev.min||''}">`:ev.type==='リレー'?`<input class="inp w4" type="number" min="2" data-evn="${ev.id}:legs" value="${ev.legs||4}" title="走者の数">人`:''}</td><td><button class="xbtn" data-evdel="${ev.id}">✕</button></td></tr>`).join('')}</table></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-act="addEv">＋ 種目</button><select class="inp" id="preset"><option value="">ひな形から足す…</option>${Object.keys(PRESET).filter(k=>PRESET[k].length).map(k=>`<option>${k}</option>`).join('')}</select><label class="small ck"><input type="checkbox" id="bySex" checked>男子・女子に分けて足す</label></div></div>`:''}`}
+function vEntry(){const m=M();const evs=m.events;const mem=active().slice().sort((a,b)=>GRADES.indexOf(b.grade)-GRADES.indexOf(a.grade)||a.sex.localeCompare(b.sex)||(a.kana||a.name).localeCompare(b.kana||b.name,'ja'));const ck=check(m);const er=ck.out.filter(x=>x[0]==='e').length;
+  const ind=evs.filter(e=>e.type!=='リレー');const rel=evs.filter(e=>e.type==='リレー');
+  $('#main').innerHTML=`<div class="card"><h2>${esc(m.name)}　チェック<span class="sub">${ck.ids.length}人が出場</span></h2><ul class="chk">${ck.out.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('')||'<li class="ok">きまりに合っています</li>'}</ul></div>
+   ${ind.length?`<div class="card"><h2>個人種目・団体<span class="sub">マスを押して選ぶ（出られない人はうすく）</span></h2><div class="tblw"><table class="t emat"><tr><th>番号</th><th>名前</th><th>学年</th><th>性</th>${ind.map(e=>`<th class="ev">${esc(e.name)}${e.sex&&e.sex!=='混合'?`（${e.sex[0]}）`:''}</th>`).join('')}<th class="n">数</th></tr>
+    ${mem.map(mb=>{const n=eventsOfMember(m,mb.id).length;return `<tr><td class="n num"><input class="inp" data-num="${mb.id}" value="${esc(numOf(m,mb.id))}"></td><td class="nm">${esc(mb.name)}</td><td>${esc(mb.grade)}</td><td>${mb.sex==='F'?'女':'男'}</td>${ind.map(e=>{const el=eligible(e,mb);const on=entriesOf(m,e).includes(mb.id);return `<td class="cell ${on?'on':''} ${!el&&!on?'ng':''}" data-cell="${e.id}:${mb.id}">${on?'●':''}</td>`}).join('')}<td class="n ${m.maxPer&&n>m.maxPer?'over':''}">${n||''}</td></tr>`}).join('')}
+    <tr class="sum"><td></td><td>人数</td><td></td><td></td>${ind.map(e=>{const n=entriesOf(m,e).length;return `<td class="${e.max&&n>e.max?'over':''}">${n}${e.max?`/${e.max}`:''}</td>`}).join('')}<td></td></tr></table></div><p class="small muted">背番号はこの大会だけの番号にもできます（ここで変えると、この大会だけ変わります）。</p></div>`:''}
+   ${rel.map(e=>{const T=m.relay[e.id]||[];const pool=mem.filter(mb=>eligible(e,mb));return `<div class="card"><h2>${esc(e.name)}${e.sex&&e.sex!=='混合'?`（${e.sex}）`:''}<span class="sub">チーム ${T.length}/${e.max||1}</span><span class="r"><button class="btn sm" data-addteam="${e.id}">＋ チーム</button></span></h2><div class="relay">${T.map((t,ti)=>`<div class="rb"><div class="row"><b>${ti+1}チーム</b><button class="xbtn" data-delteam="${e.id}:${ti}" style="margin-left:auto">✕</button></div>${[...Array(e.legs||4)].map((_,k)=>`<select class="inp" data-leg="${e.id}:${ti}:run:${k}"><option value="">${k+1}走</option>${pool.map(mb=>`<option value="${mb.id}" ${t.run[k]===mb.id?'selected':''}>${k+1}走：${esc(mb.name)}（${esc(mb.grade)}）</option>`).join('')}</select>`).join('')}${[0,1].map(k=>`<select class="inp" data-leg="${e.id}:${ti}:alt:${k}"><option value="">補欠${k+1}</option>${pool.map(mb=>`<option value="${mb.id}" ${t.alt[k]===mb.id?'selected':''}>補欠：${esc(mb.name)}</option>`).join('')}</select>`).join('')}</div>`).join('')||'<div class="small muted">チームがありません</div>'}</div></div>`}).join('')}`}
+function entryTable(m){const ck=check(m);const ind=m.events.filter(e=>e.type!=='リレー'),rel=m.events.filter(e=>e.type==='リレー');const td='border:.3mm solid #333;padding:1.4mm 2mm';
+  const best=(mb,e)=>m.showBest?(mb.best||{})[e.name]||'':'';
+  return `<div style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;color:#000"><div style="text-align:center;font-size:16pt;font-weight:700">${esc(m.name)}　参加申込書</div>
+   <div style="display:flex;justify-content:space-between;margin:3mm 0;font-size:10.5pt"><div>学校名：<b style="font-size:12pt">${esc(S.school||'')}</b>　　顧問（引率）：${esc(S.coach||'')}</div><div>${m.date?'大会日：'+jpD(m.date):''}　${m.place?'会場：'+esc(m.place):''}</div></div>
+   ${ind.map(e=>{const L=entriesOf(m,e).map(MB).filter(Boolean);if(!L.length)return '';return `<div style="margin-top:3mm;font-weight:700">${esc(e.name)}${e.sex&&e.sex!=='混合'?`（${e.sex}）`:''}　${L.length}名</div><table style="border-collapse:collapse;width:100%;font-size:10pt"><tr>${['No.','背番号','氏名','ふりがな','学年','生年月日',m.showBest?'記録':''].filter(Boolean).map(h=>`<th style="${td};background:#eee">${h}</th>`).join('')}</tr>${L.map((mb,i)=>`<tr><td style="${td};text-align:center">${i+1}</td><td style="${td};text-align:center">${esc(numOf(m,mb.id))}</td><td style="${td}">${esc(mb.name)}</td><td style="${td}">${esc(mb.kana||'')}</td><td style="${td};text-align:center">${esc(mb.grade)}</td><td style="${td}">${mb.birth?jpD(mb.birth).replace(/\(.\)/,''):''}</td>${m.showBest?`<td style="${td}">${esc(best(mb,e))}</td>`:''}</tr>`).join('')}</table>`}).join('')}
+   ${rel.map(e=>(m.relay[e.id]||[]).map((t,ti)=>`<div style="margin-top:3mm;font-weight:700">${esc(e.name)}${e.sex&&e.sex!=='混合'?`（${e.sex}）`:''}　${ti+1}チーム</div><table style="border-collapse:collapse;width:100%;font-size:10pt"><tr>${['','背番号','氏名','学年'].map(h=>`<th style="${td};background:#eee">${h}</th>`).join('')}</tr>${[...t.run.map((id,k)=>[`${k+1}走`,id]),...t.alt.map((id,k)=>[`補欠${k+1}`,id])].filter(([,id])=>id).map(([lab,id])=>{const mb=MB(id);return `<tr><td style="${td};text-align:center;width:14mm">${lab}</td><td style="${td};text-align:center;width:16mm">${esc(numOf(m,id))}</td><td style="${td}">${esc(mb?.name||'')}</td><td style="${td};text-align:center;width:14mm">${esc(mb?.grade||'')}</td></tr>`}).join('')}</table>`).join('')).join('')}
+   <div style="margin-top:6mm;font-size:10.5pt">上記の者は本校生徒であり、参加を認めます。</div><div style="display:flex;justify-content:flex-end;gap:10mm;margin-top:4mm;font-size:10.5pt"><span>${esc(S.school||'')}</span><span>校長　${esc(S.principal||'')}　　㊞</span></div>
+   <div style="margin-top:4mm;font-size:9pt">出場者 ${ck.ids.length}名</div></div>`}
+function vPrint(){const m=M();const er=check(m).out.filter(x=>x[0]==='e');
+  $('#main').innerHTML=`<div class="card"><h2>エントリー表<span class="r"><button class="btn sm main" data-act="printEntry">🖨 印刷</button><button class="btn sm ghost" data-act="printNums">背番号表</button><button class="btn sm ghost" data-act="printList">出場者一覧（部員に配る）</button><button class="btn sm ghost" data-act="csv">CSV</button></span></h2>${er.length?`<div class="warnbox">きまりに合わないところが ${er.length} つあります（「エントリー」で確認）。</div>`:''}${!S.school?'<div class="warnbox">「学校・設定」で学校名を入れると表に出ます。</div>':''}
+   <div style="background:#fff;color:#000;padding:10px;border-radius:10px;border:1px solid var(--line)">${entryTable(m)}</div></div>`}
+function vResult(){const m=M();const ind=m.events.filter(e=>e.type==='個人');
+  $('#main').innerHTML=`<div class="card"><h2>${esc(m.name)}　結果<span class="sub">記録を入れると部員の自己ベストが更新されます（タイム＝小さいほどよい、と自動で判断）</span></h2>
+   ${ind.map(e=>{const L=entriesOf(m,e).map(MB).filter(Boolean);if(!L.length)return '';return `<h3>${esc(e.name)}</h3><div class="tblw"><table class="t"><tr><th>名前</th><th>記録</th><th>順位</th><th>自己ベスト</th></tr>${L.map(mb=>{const r=((m.res||{})[e.id]||{})[mb.id]||{};const b=(mb.best||{})[e.name];return `<tr><td class="b">${esc(mb.name)}</td><td><input class="inp w6" data-res="${e.id}:${mb.id}:v" value="${esc(r.v||'')}" placeholder="12.34"></td><td><input class="inp w4" data-res="${e.id}:${mb.id}:rk" value="${esc(r.rk||'')}"></td><td class="small">${esc(b||'')}${r.pb?' <span class="badge" style="background:var(--o);color:#fff;border:0">ベスト更新</span>':''}</td></tr>`}).join('')}</table></div>`}).join('')||'<div class="empty">個人種目のエントリーがありません</div>'}</div>`}
+const isTime=n=>/m|メートル|自由形|泳ぎ|背泳|平泳|バタ|メドレー|H$|走/.test(n)&&!/跳|投/.test(n);
+const tval=s=>{s=String(s).normalize('NFKC').trim();const m=s.match(/^(?:(\d+)[:'分])?(\d+(?:\.\d+)?)/);return m?(+(m[1]||0))*60+ +m[2]:NaN};
+function vMem(){const L=S.members.slice().sort((a,b)=>(a.retired?1:0)-(b.retired?1:0)||GRADES.indexOf(b.grade)-GRADES.indexOf(a.grade));
+  $('#main').innerHTML=`<div class="card"><h2>部員<span class="sub">${active().length}人</span><span class="r"><button class="btn sm main" data-act="bulkMem">まとめて入れる</button><button class="btn sm" data-act="addMem">＋ 1人</button><button class="btn sm ghost" data-act="gradeUp">学年を上げる</button></span></h2>
+   <div class="tblw"><table class="t"><tr><th>背番号</th><th>名前</th><th>ふりがな</th><th>学年</th><th>性</th><th>生年月日</th><th>自己ベスト</th><th>引退</th><th></th></tr>${L.map(mb=>`<tr style="${mb.retired?'opacity:.5':''}"><td class="num"><input class="inp" data-mm="${mb.id}:num" value="${esc(mb.num||'')}"></td><td><input class="inp w8" data-mm="${mb.id}:name" value="${esc(mb.name)}"></td><td><input class="inp w8" data-mm="${mb.id}:kana" value="${esc(mb.kana||'')}"></td><td><select class="inp" data-mm="${mb.id}:grade">${GRADES.map(g=>`<option ${mb.grade===g?'selected':''}>${g}</option>`).join('')}</select></td><td><select class="inp" data-mm="${mb.id}:sex"><option value="M" ${mb.sex!=='F'?'selected':''}>男</option><option value="F" ${mb.sex==='F'?'selected':''}>女</option></select></td><td><input class="inp" type="date" data-mm="${mb.id}:birth" value="${mb.birth||''}"></td><td class="small">${Object.entries(mb.best||{}).map(([k,v])=>`${esc(k)} ${esc(v)}`).join('<br>')}</td><td><input type="checkbox" data-mret="${mb.id}" ${mb.retired?'checked':''}></td><td><button class="xbtn" data-mdel="${mb.id}">✕</button></td></tr>`).join('')}</table></div></div>`}
+function vSet(){$('#main').innerHTML=`<div class="card"><h2>学校</h2><div class="grid3"><label class="fld"><span>学校名</span><input class="inp w100" data-sf="school" value="${esc(S.school)}"></label><label class="fld"><span>顧問（引率）</span><input class="inp w100" data-sf="coach" value="${esc(S.coach)}"></label><label class="fld"><span>校長名</span><input class="inp w100" data-sf="principal" value="${esc(S.principal)}"></label></div></div>
+  <div class="card"><h2>バックアップ</h2><div class="row"><button class="btn main" data-act="export">書き出す</button><button class="btn ghost" data-act="import">読み込む</button><button class="btn warn" data-act="wipe">すべて消す</button></div></div>`}
+
+function newMeet(name){return {id:uid(),name:name||'大会',date:'',place:'',deadline:'',events:[],ent:{},relay:{},nums:{},res:{},maxPer:2,maxRelay:0,needNum:true,needBirth:false,showBest:false,sent:false}}
+function addEvents(m,list,bySex){list.forEach(([n,t])=>{(bySex&&t!=='団体'?['男子','女子']:['混合']).forEach(sx=>m.events.push({id:uid(),name:n,type:t,sex:sx,grades:[],max:t==='リレー'?1:t==='団体'?18:3,legs:4,min:t==='団体'?11:0}))})}
+const ACT={
+  async newMeet(){const r=await dialogOpen('大会を作る',`<label class="fld"><span>大会名</span><input class="inp w100" name="n" placeholder="例：市中学校総合体育大会"></label><div class="grid2"><label class="fld"><span>日</span><input class="inp" type="date" name="d"></label><label class="fld"><span>種目のひな形</span><select class="inp w100" name="p">${Object.keys(PRESET).map(k=>`<option>${k}</option>`).join('')}</select></label></div><label class="ck"><input type="checkbox" name="s" checked>男子・女子に分ける</label>`,[['やめる','ghost','no'],['作る','main','ok']]);if(r.v!=='ok')return;
+    const m=newMeet(r.data.n.trim());m.date=r.data.d;addEvents(m,PRESET[r.data.p]||[],r.data.s);if(r.data.p.startsWith('団体')){m.maxPer=0;m.needNum=true}S.meets.push(m);S.cur=m.id;save();render()},
+  copyMeet(){const o=M();const m=clone(o);m.id=uid();m.name=o.name+'（コピー）';m.res={};m.sent=false;m.date='';m.deadline='';const map={};m.events.forEach(e=>{const ni=uid();map[e.id]=ni;e.id=ni});const ent={},rel={},res={};Object.keys(o.ent).forEach(k=>map[k]&&(ent[map[k]]=clone(o.ent[k])));Object.keys(o.relay).forEach(k=>map[k]&&(rel[map[k]]=clone(o.relay[k])));m.ent=ent;m.relay=rel;S.meets.push(m);S.cur=m.id;save();render();toast('コピーしました')},
+  async delMeet(){if(await confirmBox('この大会を消しますか？','消す','warn')){S.meets=S.meets.filter(x=>x!==M());S.cur=S.meets[S.meets.length-1]?.id||null;save();render()}},
+  addEv(){M().events.push({id:uid(),name:'種目',type:'個人',sex:'混合',grades:[],max:3,legs:4});save();render()},
+  printEntry(){printHTML(entryTable(M()))},
+  printNums(){const m=M();const ids=check(m).ids.sort((a,b)=>(+numOf(m,a)||999)-(+numOf(m,b)||999));printHTML(`<h2 style="font-family:sans-serif">${esc(m.name)}　背番号表</h2><table style="border-collapse:collapse;width:100%;font-family:sans-serif;font-size:12pt">${ids.map(id=>{const mb=MB(id);return `<tr><td style="border:.3mm solid #333;padding:2mm;text-align:center;font-size:18pt;font-weight:900;width:25mm">${esc(numOf(m,id))}</td><td style="border:.3mm solid #333;padding:2mm">${esc(mb.name)}</td><td style="border:.3mm solid #333;padding:2mm">${esc(mb.grade)}</td><td style="border:.3mm solid #333;padding:2mm;font-size:10pt">${[...eventsOfMember(m,id).map(e=>e.name),...m.events.filter(e=>e.type==='リレー'&&relayMembers(m,e).includes(id)).map(e=>e.name)].join('・')}</td></tr>`}).join('')}</table>`)},
+  printList(){const m=M();printHTML(`<h2 style="font-family:sans-serif">${esc(m.name)}${m.date?'　'+jpD(m.date):''}　出場種目</h2><table style="border-collapse:collapse;width:100%;font-family:sans-serif">${active().filter(mb=>check(m).ids.includes(mb.id)).map(mb=>`<tr><td style="border:.3mm solid #333;padding:2mm;font-weight:700">${esc(mb.name)}</td><td style="border:.3mm solid #333;padding:2mm">${[...eventsOfMember(m,mb.id).map(e=>e.name+(e.sex&&e.sex!=='混合'?'('+e.sex[0]+')':'')),...m.events.filter(e=>e.type==='リレー').flatMap(e=>(m.relay[e.id]||[]).map((t,ti)=>{const k=t.run.indexOf(mb.id);return k>=0?`${e.name} ${k+1}走`:t.alt.includes(mb.id)?`${e.name} 補欠`:''}).filter(Boolean))].join('、')}</td></tr>`).join('')}</table>`)},
+  csv(){const m=M();const rows=[['種目','性別','チーム/区分','背番号','氏名','ふりがな','学年','生年月日']];m.events.forEach(e=>{if(e.type==='リレー')(m.relay[e.id]||[]).forEach((t,ti)=>[...t.run.map((id,k)=>[`${ti+1}チーム ${k+1}走`,id]),...t.alt.map((id,k)=>[`${ti+1}チーム 補欠${k+1}`,id])].forEach(([lab,id])=>{const mb=MB(id);if(mb)rows.push([e.name,e.sex,lab,numOf(m,id),mb.name,mb.kana||'',mb.grade,mb.birth||''])}));else entriesOf(m,e).forEach(id=>{const mb=MB(id);if(mb)rows.push([e.name,e.sex,'',numOf(m,id),mb.name,mb.kana||'',mb.grade,mb.birth||''])})});downloadCSV(`エントリー_${m.name}.csv`,rows)},
+  addMem(){S.members.push({id:uid(),name:'部員',kana:'',grade:'中1',sex:'M',num:'',birth:'',best:{}});save();render()},
+  async bulkMem(){const r=await dialogOpen('部員をまとめて入れる',`<p class="small">1行に1人：<b>名前・ふりがな・学年・性別・背番号・生年月日</b>（タブかカンマ区切り。うしろは省略OK）</p><textarea class="inp" name="t" style="min-height:220px" placeholder="青木 さくら	あおき さくら	中2	女	7	2012-05-03"></textarea>`,[['やめる','ghost','no'],['入れる','main','ok']]);if(r.v!=='ok')return;let n=0;
+    r.data.t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{const c=l.split(/\t|,|，/).map(x=>x.trim());if(!c[0]||S.members.some(m=>m.name===c[0]))return;const g=GRADES.find(x=>x===c[2]||x.replace('中','')===c[2])||'中1';const bd=(c[5]||'').normalize('NFKC').replace(/[\/.]/g,'-');S.members.push({id:uid(),name:c[0],kana:c[1]||'',grade:g,sex:/女|F/.test(c[3]||'')?'F':'M',num:c[4]||'',birth:/^\d{4}-\d{1,2}-\d{1,2}$/.test(bd)?bd.split('-').map((x,i)=>i?pad2(+x):x).join('-'):'',best:{}});n++});save();render();toast(`${n}人入れました`)},
+  async gradeUp(){if(!(await confirmBox('全員の学年を1つ上げますか？（中3・高3は引退にします）','上げる')))return;S.members.forEach(m=>{const i=GRADES.indexOf(m.grade);if(m.grade==='中3'||m.grade==='高3'||i===GRADES.length-1)m.retired=true;else m.grade=GRADES[i+1]});save();render()},
+  demo(){S.school='○○市立△△中学校';S.coach='佐藤 一郎';S.principal='山田 太郎';const ns=[['青木 そうた','あおき そうた','中3','M'],['井上 れん','いのうえ れん','中3','M'],['上田 ひなた','うえだ ひなた','中3','F'],['江口 みお','えぐち みお','中3','F'],['小川 はると','おがわ はると','中2','M'],['加藤 ゆうと','かとう ゆうと','中2','M'],['木村 さな','きむら さな','中2','F'],['工藤 ゆい','くどう ゆい','中2','F'],['小林 だいき','こばやし だいき','中1','M'],['佐藤 かいと','さとう かいと','中2','M'],['鈴木 あおい','すずき あおい','中1','F'],['高橋 めい','たかはし めい','中2','F']];
+    S.members=ns.map(([n,k,g,s],i)=>({id:uid(),name:n,kana:k,grade:g,sex:s,num:String(i+1),birth:'',best:{}}));const m=newMeet('市中学校陸上競技大会');m.date=ymd(new Date(Date.now()+20*864e5));m.deadline=ymd(new Date(Date.now()+7*864e5));m.place='市営陸上競技場';addEvents(m,PRESET['陸上（中学）'],true);
+    const ev=(n,s)=>m.events.find(e=>e.name===n&&e.sex===s);const id=i=>S.members[i].id;m.ent[ev('100m','男子').id]=[id(0),id(1),id(4)];m.ent[ev('走幅跳','男子').id]=[id(0),id(5)];m.ent[ev('100m','女子').id]=[id(2),id(3),id(6),id(7)];m.ent[ev('800m','女子').id]=[id(3),id(11)];
+    m.relay[ev('4×100mR','男子').id]=[{run:[id(0),id(1),id(4),id(5)],alt:[id(9),'']}];m.relay[ev('4×100mR','女子').id]=[{run:[id(2),id(3),id(6),''],alt:['','']}];S.members[3].num='3';S.meets.push(m);S.cur=m.id;S.tab='entry';save();render()},
+  export(){download(`タイカイエントリー_${TODAY()}.json`,JSON.stringify(S))},
+  async import(){const f=await pickFile('.json');if(!f)return;try{const j=JSON.parse(f.text);if(j.v!==1||!j.members)throw 0;if(await confirmBox('今のデータを置きかえますか？','置きかえる')){S={...defaults(),...j};save();render()}}catch(e){toast('読み込めないファイルです')}},
+  async wipe(){if(await confirmBox('すべて消しますか？','消す','warn')){S=defaults();save();render()}}
+};
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-tab]');if(t){S.tab=t.dataset.tab;save();render();return}
+  const el=e.target.closest('[data-cell],[data-msel],[data-evdel],[data-addteam],[data-delteam],[data-mdel]');if(el){const d=el.dataset,m=M();
+    if(d.cell){const [eid,mid]=d.cell.split(':');const ev=m.events.find(x=>x.id===eid);const L=m.ent[eid]=m.ent[eid]||[];const i=L.indexOf(mid);if(i>=0)L.splice(i,1);else{if(!eligible(ev,MB(mid)))return toast('出られる条件（性別・学年）に合いません');L.push(mid)}}
+    else if(d.msel)S.cur=d.msel;else if(d.evdel){m.events=m.events.filter(x=>x.id!==d.evdel);delete m.ent[d.evdel];delete m.relay[d.evdel]}
+    else if(d.addteam){const ev=m.events.find(x=>x.id===d.addteam);(m.relay[ev.id]=m.relay[ev.id]||[]).push({run:[...Array(ev.legs||4)].map(()=>''),alt:['','']})}
+    else if(d.delteam){const [eid,ti]=d.delteam.split(':');m.relay[eid].splice(+ti,1)}
+    else if(d.mdel){if(!(await confirmBox('この部員を消しますか？（大会のエントリーからも消えます）','消す','warn')))return;S.members=S.members.filter(x=>x.id!==d.mdel);S.meets.forEach(mm=>{Object.values(mm.ent).forEach(L=>{const i=L.indexOf(d.mdel);if(i>=0)L.splice(i,1)});Object.values(mm.relay).forEach(T=>T.forEach(t=>{t.run=t.run.map(x=>x===d.mdel?'':x);t.alt=t.alt.map(x=>x===d.mdel?'':x)}))})}
+    const y=scrollY;save();render();scrollTo(0,y);return}
+  const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]&&!a.closest('dialog'))ACT[a.dataset.act](a)});
+document.addEventListener('change',e=>{const el=e.target,d=el.dataset,m=M();
+  if(el.id==='mSel'){S.cur=el.value}
+  else if(el.id==='preset'){if(!el.value)return;addEvents(m,PRESET[el.value],$('#bySex').checked)}
+  else if(d.mf)m[d.mf]=el.value;else if(d.mfn)m[d.mfn]=+el.value||0;else if(d.mfc)m[d.mfc]=el.checked;
+  else if(d.evf){const [id,k]=d.evf.split(':');const ev=m.events.find(x=>x.id===id);ev[k]=el.value}
+  else if(d.evn){const [id,k]=d.evn.split(':');m.events.find(x=>x.id===id)[k]=+el.value||0}
+  else if(d.evg){m.events.find(x=>x.id===d.evg).grades=el.value.normalize('NFKC').split(/[,、\s]+/).map(x=>x.trim()).filter(Boolean).map(x=>GRADES.includes(x)?x:GRADES.includes('中'+x)?'中'+x:x)}
+  else if(d.leg){const [eid,ti,kind,k]=d.leg.split(':');m.relay[eid][+ti][kind][+k]=el.value}
+  else if(d.num){m.nums=m.nums||{};m.nums[d.num]=el.value.trim()}
+  else if(d.mm){const [id,k]=d.mm.split(':');MB(id)[k]=el.value.trim()}else if(d.mret){MB(d.mret).retired=el.checked}
+  else if(d.sf){S[d.sf]=el.value.trim();save();return}
+  else if(d.res){const [eid,mid,k]=d.res.split(':');m.res=m.res||{};const R=(m.res[eid]=m.res[eid]||{})[mid]=(m.res[eid][mid]||{});R[k]=el.value.trim();
+    if(k==='v'&&R.v){const ev=m.events.find(x=>x.id===eid);const mb=MB(mid);mb.best=mb.best||{};const old=mb.best[ev.name];const tm=isTime(ev.name);const a=tm?tval(R.v):parseFloat(R.v.normalize('NFKC'));const b=old?(tm?tval(old):parseFloat(old)):NaN;
+      if(!isNaN(a)&&(isNaN(b)||(tm?a<b:a>b))){mb.best[ev.name]=R.v;R.pb=true;toast(`${mb.name}：自己ベスト更新！`)}else R.pb=false}}
+  else return;const y=scrollY;save();render();scrollTo(0,y)});
+$('#logo').onclick=()=>{S.tab='meet';render()};
+load();render();registerSW();
+</script>
+<script>/*ZM ぞえもんのマーク*/(function(){if(document.querySelector('.zm-badge,.zm-foot'))return;const I='data:image/webp;base64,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';const st=document.createElement('style');st.textContent='.zm-badge{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 2px;border:1px solid #e7e5e4;border-radius:999px;background:#fff;color:#57534e;font-size:12px;font-weight:700;white-space:nowrap;line-height:1}.zm-badge img{width:28px;height:28px;border-radius:50%;border:1px solid #d6d3d1;display:block}.zm-foot{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:#78716c}.zm-foot img{width:22px;height:22px;border-radius:50%;border:1px solid #d6d3d1;display:block}.zm-badge,.zm-foot a{text-decoration:none!important;cursor:pointer}.zm-badge{color:#57534e!important}.zm-foot a{display:inline-flex;align-items:center;gap:6px;color:inherit!important;padding:6px 8px}.zm-badge:focus-visible,.zm-foot a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}@media print{.zm-badge,.zm-foot{display:none!important}}';document.head.appendChild(st);const h=document.querySelector('header.top');if(h){const b=document.createElement('a');b.className='zm-badge';b.href='https://www.instagram.com/zoemon123/';b.target='_blank';b.rel='noopener noreferrer';b.title='ぞえもんのInstagramをひらく';b.innerHTML='<img src="'+I+'" alt="ぞえもん">ぞえもん';h.appendChild(b)}const f=document.querySelector('footer');if(f){const d=document.createElement('div');d.className='zm-foot';d.innerHTML='<a href="https://www.instagram.com/zoemon123/" target="_blank" rel="noopener noreferrer" title="ぞえもんのInstagramをひらく"><img src="'+I+'" alt=""><span>ぞえもんの先生アプリ　© 2026 zoemon-lab</span></a>';f.appendChild(d)}})();/*/ZM*/</script>
+</body>
+</html>
