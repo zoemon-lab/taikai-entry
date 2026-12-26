@@ -1,0 +1,27 @@
+{
+  "name": "タイカイエントリー｜大会のエントリー管理",
+  "short_name": "タイカイエントリー",
+  "description": "部員の名簿から大会ごとに種目・リレー・登録メンバーを選び、人数・種目数・学年・性別のきまりと背番号の重なりを自動チェック。申込書形式のエントリー表・背番号表を印刷、CSVも。",
+  "id": "/taikai-entry/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6f8",
+  "theme_color": "#dc2626",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
